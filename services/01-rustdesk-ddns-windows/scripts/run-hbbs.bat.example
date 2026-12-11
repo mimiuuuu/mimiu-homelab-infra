@@ -1,0 +1,25 @@
+@echo off
+rem ============================================================
+rem  hbbs 前台启动脚本（调试用；生产建议用 WinSW 注册为服务）
+rem  使用前复制并去掉 .example，替换：<DEPLOY_ROOT>、rustdesk.example.com、<LAN_IP>
+rem ============================================================
+setlocal
+
+set "ROOT=<DEPLOY_ROOT>"
+set "DATA=%ROOT%\rd\data"
+set "LOG=%ROOT%\logs\hbbs.log"
+
+cd /d "%ROOT%\rd\x86_64" || exit /b 1
+
+rem DB_URL 必填，否则 hbbs 会落到不可写路径后直接退出
+set "DB_URL=%DATA%\db_v2.sqlite3"
+
+if not exist "%ROOT%\logs" mkdir "%ROOT%\logs"
+
+rem -k _ 强制密钥校验：密钥取自当前工作目录下的 id_ed25519.pub
+"%ROOT%\rd\x86_64\hbbs.exe" ^
+  -r rustdesk.example.com:21117,<LAN_IP>:21117 ^
+  -c "%DATA%" ^
+  -k _ >> "%LOG%" 2>&1
+
+endlocal

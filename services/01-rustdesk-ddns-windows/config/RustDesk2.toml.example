@@ -1,0 +1,9 @@
+[options]
+# ID 服务器：客户端用它注册和查询设备 ID
+custom-rendezvous-server = 'rustdesk.example.com'
+
+# 中继服务器：P2P 打不通时才会用到
+relay-server = 'rustdesk.example.com'
+
+# 公钥，必须与服务端 id_ed25519.pub 内容一致
+key = '<REDACTED>'

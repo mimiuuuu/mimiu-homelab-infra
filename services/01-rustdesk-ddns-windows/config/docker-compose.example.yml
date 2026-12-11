@@ -1,0 +1,32 @@
+# ==============================================================================
+# 跨平台参考模板（Linux Docker Compose 等价写法）
+# 注意：本服务舱实际生产环境为 Windows 10 Pro + WinSW 原生服务，未使用此文件。
+# 本文件仅作后续迁移到 Linux / VPS 时的参考配置，未在本机环境实测。
+# ==============================================================================
+
+services:
+  hbbs:
+    image: rustdesk/rustdesk-server:latest
+    command: hbbs -r ${RELAY_HOST}:${RELAY_PORT} -c /data -k _
+    environment:
+      - DB_URL=/data/db_v2.sqlite3
+    volumes:
+      - ./data:/data
+    network_mode: host
+    restart: unless-stopped
+
+  hbbr:
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr -c /data -k _
+    volumes:
+      - ./data:/data
+    network_mode: host
+    restart: unless-stopped
+
+  ddns-go:
+    image: jeessy/ddns-go:latest
+    volumes:
+      - ./ddns:/root
+    ports:
+      - "127.0.0.1:${DDNS_WEB_PORT}:9876"
+    restart: unless-stopped

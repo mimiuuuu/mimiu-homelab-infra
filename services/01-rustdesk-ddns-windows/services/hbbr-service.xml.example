@@ -1,0 +1,11 @@
+<!-- WinSW 服务模板：复制并去掉 .example 后，将 {{DEPLOY_ROOT}} 替换为实际值 -->
+<service>
+  <id>hbbr</id>
+  <name>RustDesk Relay Server</name>
+  <description>RustDesk relay server</description>
+  <executable>{{DEPLOY_ROOT}}\rd\x86_64\hbbr.exe</executable>
+  <arguments>-k _</arguments>
+  <workingdirectory>{{DEPLOY_ROOT}}\services\hbbr</workingdirectory>
+  <logmode>rotate</logmode>
+  <onfailure action="restart" delay="10 sec" />
+</service>

@@ -1,0 +1,11 @@
+<!-- WinSW 服务模板：复制并去掉 .example 后，将 {{DEPLOY_ROOT}} 与 {{CONFIG_PATH}} 替换为实际值 -->
+<service>
+  <id>ddns-go</id>
+  <name>ddns-go</name>
+  <description>Dynamic DNS updater</description>
+  <executable>{{DEPLOY_ROOT}}\ddns-go\ddns-go.exe</executable>
+  <arguments>-l :9876 -f 300 -cacheTimes 5 -c {{CONFIG_PATH}}\ddns_go_config.yaml</arguments>
+  <workingdirectory>{{DEPLOY_ROOT}}\ddns-go</workingdirectory>
+  <logmode>rotate</logmode>
+  <onfailure action="restart" delay="10 sec" />
+</service>
