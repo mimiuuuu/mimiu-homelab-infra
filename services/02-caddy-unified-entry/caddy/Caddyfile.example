@@ -9,7 +9,8 @@
 }
 
 https://:8443 {
-	tls {{DEPLOY_ROOT}}/_certs/.lego/certificates/_.example.com.crt {{DEPLOY_ROOT}}/_certs/.lego/certificates/_.example.com.key
+	# 与 WinSW 服务版及 renew-cert.ps1 保持一致，放置在独立非受限目录的 certs/ 下
+	tls {{DEPLOY_ROOT}}/caddy/certs/cert.crt {{DEPLOY_ROOT}}/caddy/certs/cert.key
 
 	# 示例后端 1：媒体服务（可按需替换为实际服务子域与端口）
 	@media host media.example.com

@@ -1,17 +1,17 @@
 ﻿# issue-cert.ps1
-# 使用 lego + 阿里云 DNS-01 签发或续签通配符证书（无需开放 80/443 入站端口）
+# 使用 lego v5 + 阿里云 DNS-01 签发或续签通配符证书（无需开放 80/443 入站端口）
+# 说明：lego v5 已取消独立 renew 子命令，统一使用 `lego run ... --renew-days <N>` 管理签发与续签，且 flag 均放在 run 之后
 # 前置：复用 ddns-go 配置中的阿里云 AccessKey，避免在磁盘另存一份明文 AK/SK
 #
-# 首次签发：
-#   .\issue-cert.ps1 -LegoPath <DEPLOY_ROOT>\_dl\lego\lego.exe -OutDir <DEPLOY_ROOT>\_certs -Domain example.com -Email admin@example.com
-# 自动续签：
-#   .\issue-cert.ps1 -LegoPath <DEPLOY_ROOT>\_dl\lego\lego.exe -OutDir <DEPLOY_ROOT>\_certs -Domain example.com -Action renew
+# 首次签发 / 自动检查续签：
+#   .\issue-cert.ps1 -LegoPath <DEPLOY_ROOT>\caddy\lego.exe -OutDir <DEPLOY_ROOT>\caddy -Domain example.com -Email admin@example.com
+# 自定义提前续签窗口（默认 30 天）：
+#   .\issue-cert.ps1 -LegoPath <DEPLOY_ROOT>\caddy\lego.exe -OutDir <DEPLOY_ROOT>\caddy -Domain example.com -RenewDays 30
 
 param(
     [Parameter(Mandatory = $true)][string]$LegoPath,
     [Parameter(Mandatory = $true)][string]$OutDir,
     [Parameter(Mandatory = $true)][string]$Domain,
-    [ValidateSet('run', 'renew')][string]$Action = 'run',
     [int]$RenewDays = 30,
     [string]$Email = "admin@$Domain",
     [string]$DdnsConfig = "$env:USERPROFILE\.ddns_go_config.yaml"
@@ -41,22 +41,19 @@ $env:ALICLOUD_REGION_ID = 'cn-hangzhou'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Push-Location $OutDir
 try {
-    $legoArgs = @(
-        '--accept-tos',
-        '--email', $Email,
-        '--dns', 'alidns',
-        '--pem',
-        '--domains', "*.$Domain",
-        '--domains', $Domain,
-        $Action
-    )
-    if ($Action -eq 'renew') {
-        $legoArgs += @('--days', $RenewDays.ToString())
-    }
+    # lego v5 规范：所有参数放在 `run` 子命令之后，--renew-days 同时覆盖首次签发与到期前续签
+    $legoOutput = & $LegoPath run `
+        --accept-tos `
+        --email $Email `
+        --dns alidns `
+        --pem `
+        --domains "*.$Domain" `
+        --domains $Domain `
+        --renew-days $RenewDays 2>&1
 
-    & $LegoPath @legoArgs 2>&1 | Select-Object -Last 25
+    $legoOutput | Select-Object -Last 25
     if ($LASTEXITCODE -ne 0) {
-        throw "lego $Action 执行失败（退出码：$LASTEXITCODE）"
+        throw "lego run 执行失败（退出码：$LASTEXITCODE）"
     }
 } finally {
     Pop-Location

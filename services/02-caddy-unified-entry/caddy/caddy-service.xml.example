@@ -1,0 +1,11 @@
+<!-- WinSW 服务模板：复制并去掉 .example 后，将 {{DEPLOY_ROOT}} 替换为实际独立目录（如 D:\homelab\caddy） -->
+<service>
+  <id>caddy</id>
+  <name>Caddy</name>
+  <description>Caddy reverse proxy (unified entry)</description>
+  <executable>{{DEPLOY_ROOT}}\caddy\caddy.exe</executable>
+  <arguments>run --config {{DEPLOY_ROOT}}\caddy\Caddyfile --adapter caddyfile</arguments>
+  <workingdirectory>{{DEPLOY_ROOT}}\caddy</workingdirectory>
+  <logmode>rotate</logmode>
+  <onfailure action="restart" delay="10 sec" />
+</service>

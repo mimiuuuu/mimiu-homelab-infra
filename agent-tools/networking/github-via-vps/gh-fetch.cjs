@@ -67,17 +67,17 @@ const remoteTmp = `/tmp/gh-fetch-${Date.now()}-${process.pid}.bin`;
 const c = new Client();
 c.on('ready', () => {
   const cmd = `set -euo pipefail
-url=$(curl -sS -m 20 https://api.github.com/repos/${REPO}/releases/latest \\
+url=$(curl -sS -m 20 -H "Accept: application/vnd.github+json" https://api.github.com/repos/${REPO}/releases/latest \\
   | grep -o '"browser_download_url": *"[^"]*"' \\
   | sed 's/.*"browser_download_url": *"//; s/"$//' \\
-  | grep -Fi '${safeMatch}' | head -1 || true)
+  | grep -Fi -- '${safeMatch}' | head -1 || true)
 if [ -z "$url" ]; then
   echo "NOASSET: 未匹配到包含关键词 '${safeMatch}' 的 Release 资产" >&2
   exit 3
 fi
 echo "asset: $url"
 curl -sS -fL -m 180 -o '${remoteTmp}' "$url"
-ls -l '${remoteTmp}'`;
+ls -l -- '${remoteTmp}'`;
 
   c.exec(cmd, (err, stream) => {
     if (err) {
@@ -95,7 +95,7 @@ ls -l '${remoteTmp}'`;
       if (errOut.trim()) console.error(errOut.trim());
 
       if (code !== 0) {
-        c.exec(`rm -f '${remoteTmp}'`, () => {
+        c.exec(`rm -f -- '${remoteTmp}'`, () => {
           c.end();
           process.exitCode = typeof code === 'number' ? code : 1;
         });
@@ -105,14 +105,14 @@ ls -l '${remoteTmp}'`;
       c.sftp((sftpErr, sftp) => {
         if (sftpErr) {
           console.error('[ERROR] sftp failed:', sftpErr.message);
-          c.exec(`rm -f '${remoteTmp}'`, () => {
+          c.exec(`rm -f -- '${remoteTmp}'`, () => {
             c.end();
             process.exitCode = 1;
           });
           return;
         }
         sftp.fastGet(remoteTmp, OUT, (getErr) => {
-          c.exec(`rm -f '${remoteTmp}'`, () => {
+          c.exec(`rm -f -- '${remoteTmp}'`, () => {
             if (getErr) {
               console.error('[ERROR] download failed:', getErr.message);
               c.end();

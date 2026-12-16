@@ -8,12 +8,12 @@
   <img src="https://img.shields.io/badge/Architecture-3--Layer_Infra_Vault-blue?style=flat-square" alt="3-Layer Infra Vault" height="22" />
   <a href="services/README.md"><img src="https://img.shields.io/badge/Services-Cabins_01--02_Active-orange?style=flat-square" alt="Services Cabins 01-02 Active" height="22" /></a>
   <a href="agent-tools/README.md"><img src="https://img.shields.io/badge/Agent_Tools-Scripts_%26_VPS_Relay-blueviolet?style=flat-square" alt="Agent Tools" height="22" /></a>
-  <a href="pitfalls/README.md"><img src="https://img.shields.io/badge/Pitfalls-16_Indexed-green?style=flat-square" alt="Pitfalls 16 Indexed" height="22" /></a>
-  <img src="https://img.shields.io/badge/Security-Sanitized_Templates_Only-lightgrey?style=flat-square" alt="Sanitized Templates Only" height="22" />
+  <a href="pitfalls/README.md"><img src="https://img.shields.io/badge/Pitfalls-19_Indexed-green?style=flat-square" alt="Pitfalls 19 Indexed" height="22" /></a>
+  <a href="CONVENTIONS.md"><img src="https://img.shields.io/badge/Conventions-Sanitized_%26_BOM-lightgrey?style=flat-square" alt="Conventions Sanitized and BOM" height="22" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License MIT" height="22" /></a>
 </p>
 
-[仓库作用与规划](#-仓库作用与总体规划) · [三层架构](#-三层架构) · [项目索引目录](#-项目索引目录) · [未来规划](#-总体演进路线roadmap) · [安全红线](#-安全与脱敏红线)
+[仓库作用与规划](#-仓库作用与总体规划) · [三层架构](#-三层架构) · [项目索引目录](#-项目索引目录) · [未来规划](#-总体演进路线roadmap) · [规范与红线](#-安全与协作规范)
 
 </div>
 
@@ -59,7 +59,7 @@ flowchart TB
 | 编号 | 服务舱 | 状态 | 一句话定位 | 门面入口 |
 |---|---|---|---|---|
 | **01** | `01-rustdesk-ddns-windows` | ✅ **已服役** | Windows 原生 WinSW 零 Docker 自建 RustDesk 中继 + `ddns-go` 动态域名服务 | [进入 01 号服务舱](services/01-rustdesk-ddns-windows/README.md) |
-| **02** | `02-caddy-unified-entry` | ✅ **已服役** | 单高位端口 + `lego` DNS-01 通配符证书 + CNAME 复用，将内网多服务收成统一 HTTPS 入口 | [进入 02 号服务舱](services/02-caddy-unified-entry/README.md) |
+| **02** | `02-caddy-unified-entry` | ✅ **已服役** | 单高位端口 + `lego` DNS-01 通配符证书 + WinSW 服务化 + 每周自动续签的统一 HTTPS 反代入口 | [进入 02 号服务舱](services/02-caddy-unified-entry/README.md) |
 | **03** | `03-vps-foundation` | 🗓️ **规划中** | 公网 VPS 初始化、SSH 安全加固与防火墙基线底座 | [查看服务舱规划](services/README.md) |
 | **04** | `04-campus-ssh-relay` | 🗓️ **规划中** | 公网中继跳板机配置 + 校园网宿主机内虚拟机持久化接入方案 | [查看服务舱规划](services/README.md) |
 
@@ -77,23 +77,24 @@ flowchart TB
 | 专题档案 | 收录范围 | 条目数 | 一句话定位 | 入口 |
 |---|---|---|---|---|
 | **Windows + RustDesk** | `PIT-001` ~ `PIT-009` | **9 条** | WinSW 密钥漂移、`DB_URL`、NAT 回环、防火墙按程序放行、路由器上限与 `ddns-go` 排坑 | [打开避坑总索引](pitfalls/README.md) |
-| **Caddy 入口 & VPS 工具** | `PIT-010` ~ `PIT-016` | **7 条** | 家宽封 `443`、DNS-01 证书、路由器缓存、CNAME 联动及 VPS 拉取 GitHub CDN 排坑 | [查看专题档案](pitfalls/caddy-and-vps-networking.md) |
-| **校园网 & VM 穿透** | `PIT-017+` | 🗓️ **预留** | 后续记录校园网多层 NAT、SSH 隧道断网重连及虚拟机网络模式踩坑 | [查看登记规范](pitfalls/README.md) |
+| **Caddy 入口 & VPS 工具** | `PIT-010` ~ `PIT-019` | **10 条** | 家宽封 `443`、WinSW 服务化与 `lego v5` 续签、BOM 中文路径防呆及 VPS 拉取 GitHub 排坑 | [查看专题档案](pitfalls/caddy-and-vps-networking.md) |
+| **校园网 & VM 穿透** | `PIT-020+` | 🗓️ **预留** | 后续记录校园网多层 NAT、SSH 隧道断网重连及虚拟机网络模式踩坑 | [查看登记规范](pitfalls/README.md) |
 
 ---
 
 ## 🗺️ 总体演进路线（Roadmap）
 
-- [x] **阶段 1 · 基础设施总仓骨架成型 & 01/02 号服务舱落地**：完成三层结构建仓，归档 `RustDesk + ddns-go`、`Caddy 统一入口`、VPS 拉取工具链与 16 条避坑索引。
+- [x] **阶段 1 · 基础设施总仓骨架成型 & 01/02 号服务舱落地**：完成三层结构建仓，归档 `RustDesk + ddns-go`、`Caddy 统一入口（WinSW 服务化 + 自动续签）`、VPS 拉取工具链与 19 条避坑索引。
 - [ ] **阶段 2 · 公网 VPS 底座入舱（`03-vps-foundation`）**：沉淀公网 VPS 初始化脚本、仅公钥认证与防火墙基线，为后续中继穿透提供公网锚点。
 - [ ] **阶段 3 · 公网中继打通校园网设备机内虚拟机（`04-campus-ssh-relay`）**：利用自建公网中继服务器，打通公网 Agent 到校园网宿主机内虚拟机的稳定低权 SSH 通道。
 - [ ] **阶段 4 · 避坑索引体系持续扩充**：保持每次故障排查皆以 `PIT-XXX` 归档，形成覆盖 Windows 服务、Linux VPS 与校园网 NAT 的长期知识库。
 
 ---
 
-## 🔒 安全与脱敏红线
+## 🔒 安全与协作规范
 
-本仓库受 [.gitignore](.gitignore) 强制拦截保护，**严禁入库任何真实私钥（`id_ed25519*` / `*.key` / `*.crt`）、SQLite 状态库（`*.sqlite3*`）、真实配置文件（仅保留 `.example`）、运行日志、真实域名/IP 及 AccessKey**。所有文档中的占位约定均为 `example.com` / `*.example.com`、`192.0.2.x`、`<DEPLOY_ROOT>` / `{{DEPLOY_ROOT}}` 与 `<REDACTED>`。
+- **强制防误提交**：仓库受 [.gitignore](.gitignore) 保护，严禁入库任何真实私钥、证书、SQLite 状态库、真实配置文件（仅保留 `.example`）、日志、真实域名/IP 及 AccessKey。
+- **统一导出标准**：所有后续合入本仓库的脚本安全基线、占位符规则（`example.com` / `{{DEPLOY_ROOT}}` / `<REDACTED>`）与 PowerShell UTF-8 BOM 规范详见 [CONVENTIONS.md](CONVENTIONS.md)。
 
 ---
 

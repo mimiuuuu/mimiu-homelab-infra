@@ -1,0 +1,80 @@
+﻿# renew-cert.ps1 — 供计划任务调用：使用 lego v5 检查并续签通配符证书后复制给 Caddy 并重启服务
+# 注册示例（管理员 PowerShell）：
+#   schtasks /create /tn "caddy-cert-renew" ^
+#     /tr "powershell -NoProfile -ExecutionPolicy Bypass -File {{DEPLOY_ROOT}}\caddy\renew-cert.ps1" ^
+#     /sc weekly /d MON /st 03:00 /ru SYSTEM /rl HIGHEST /f
+#
+# 注意：使用前复制并去掉 .example，并将 {{DEPLOY_ROOT}} 与 {{DDNS_CONFIG}} 替换为实际绝对路径。
+#       切勿在 SYSTEM 计划任务中使用 $env:USERPROFILE（会解析到 System32\config\systemprofile）；
+#       若路径包含中文用户名，本脚本必须以 UTF-8 带 BOM 保存（避免非 ASCII 字符变成 ???）。
+
+$ErrorActionPreference = 'Stop'
+
+$DeployCaddyDir = '{{DEPLOY_ROOT}}\caddy'
+$LegoExe        = Join-Path $DeployCaddyDir 'lego.exe'
+$DdnsConfig     = '{{DDNS_CONFIG}}'    # 例如：D:\homelab\ddns-go\.ddns_go_config.yaml（无中文独立路径或绝对路径）
+$Domain         = 'example.com'
+$Email          = "admin@$Domain"
+$CertTargetDir  = Join-Path $DeployCaddyDir 'certs'
+
+if (-not (Test-Path -LiteralPath $LegoExe -PathType Leaf)) {
+    throw "未找到 lego 可执行文件：$LegoExe"
+}
+if (-not (Test-Path -LiteralPath $DdnsConfig -PathType Leaf)) {
+    throw "未找到 ddns-go 配置文件：$DdnsConfig"
+}
+
+function Get-YamlValue([string[]]$ls, [string]$key) {
+    foreach ($l in $ls) {
+        $m = [regex]::Match($l, '^\s*' + $key + '\s*:\s*(.+?)\s*(?:#.*)?$')
+        if ($m.Success) {
+            return $m.Groups[1].Value.Trim().Trim('"', "'")
+        }
+    }
+    return $null
+}
+
+$lines = [IO.File]::ReadAllText($DdnsConfig, [Text.Encoding]::UTF8) -split "`r?`n"
+$ak = Get-YamlValue $lines 'id'
+$sk = Get-YamlValue $lines 'secret'
+if (-not $ak -or -not $sk) {
+    throw "未能从 $DdnsConfig 提取阿里云 AccessKey（id / secret）"
+}
+
+$env:ALICLOUD_ACCESS_KEY = $ak
+$env:ALICLOUD_SECRET_KEY = $sk
+$env:ALICLOUD_REGION_ID = 'cn-hangzhou'
+
+Push-Location $DeployCaddyDir
+try {
+    # lego v5 已将续签统一到 `run --renew-days`（无独立 renew 子命令），且所有参数均在 `run` 之后
+    $legoOutput = & $LegoExe run `
+        --accept-tos `
+        --email $Email `
+        --dns alidns `
+        --pem `
+        --domains "*.$Domain" `
+        --domains $Domain `
+        --renew-days 30 2>&1
+
+    if ($LASTEXITCODE -ne 0) {
+        $detail = ($legoOutput | Select-Object -Last 20) -join [Environment]::NewLine
+        throw "lego run --renew-days 执行失败（退出码：$LASTEXITCODE）`n$detail"
+    }
+
+    $srcCrt = Join-Path $DeployCaddyDir ".lego\certificates\_.$Domain.crt"
+    $srcKey = Join-Path $DeployCaddyDir ".lego\certificates\_.$Domain.key"
+    if (-not (Test-Path -LiteralPath $srcCrt -PathType Leaf) -or -not (Test-Path -LiteralPath $srcKey -PathType Leaf)) {
+        throw "续签后未找到预期证书文件：$srcCrt / $srcKey"
+    }
+
+    New-Item -ItemType Directory -Force -Path $CertTargetDir | Out-Null
+    Copy-Item -LiteralPath $srcCrt -Destination (Join-Path $CertTargetDir 'cert.crt') -Force
+    Copy-Item -LiteralPath $srcKey -Destination (Join-Path $CertTargetDir 'cert.key') -Force
+    Restart-Service caddy -Force
+} finally {
+    Pop-Location
+    Remove-Item Env:\ALICLOUD_ACCESS_KEY -ErrorAction SilentlyContinue
+    Remove-Item Env:\ALICLOUD_SECRET_KEY -ErrorAction SilentlyContinue
+    Remove-Item Env:\ALICLOUD_REGION_ID -ErrorAction SilentlyContinue
+}

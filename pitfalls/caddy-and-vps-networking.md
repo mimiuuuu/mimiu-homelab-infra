@@ -1,6 +1,6 @@
 # Caddy 统一入口与 VPS 跨网工具踩坑档案
 
-> 本档案收录在部署 **02 号服务舱（Caddy + `lego` 通配符证书）** 与 **VPS 中转工具链（`github-via-vps`）** 时实际踩过的 **7 个硬坑**（`PIT-010` ~ `PIT-016`），每条均可从 [避坑总索引](README.md) 精确锚点直达。
+> 本档案收录在部署 **02 号服务舱（Caddy + WinSW + `lego v5` 通配符证书）** 与 **VPS 中转工具链（`github-via-vps`）** 时实际踩过的 **10 个硬坑**（`PIT-010` ~ `PIT-019`），每条均可从 [避坑总索引](README.md) 精确锚点直达。
 
 ---
 
@@ -80,3 +80,40 @@
 - **根因**：GitHub API（`api.github.com`）与实际 Release 资产 CDN 跳转域名（`objects.githubusercontent.com`）走不同链路，部分 VPS 线路仅前者通畅、后者被阻断或路由异常。
 - **解决方案**：用 [vps-exec.cjs](../agent-tools/networking/github-via-vps/vps-exec.cjs) 先在 VPS 上用 `curl -I` 探测 `objects.githubusercontent.com` 连通性，确认双域名均可达后再批量拉取资产。
 - **验证方法**：执行 `node vps-exec.cjs "curl -sI https://objects.githubusercontent.com"` 返回 HTTP 响应头且无超时。
+
+---
+
+<a id="pit-017"></a>
+## PIT-017 · Caddy 注册为 WinSW `SYSTEM` 服务后启动失败或读不到配置/证书
+
+- **分类**：服务化类 · Windows ACL 权限
+- **现象**：在管理员窗口手动运行 `caddy.exe run` 完全正常，但用 WinSW 安装成系统服务后无法启动或 `8443` 端口无响应；日志提示找不到 `Caddyfile` 或证书文件。
+- **根因**：`Caddyfile`、证书或 `.lego/` 放在带有严格用户 ACL 限制的个人/工作区目录中，以 `NT AUTHORITY\SYSTEM` 身份运行的服务无权读取。
+- **解决方案**：将 `caddy.exe`、`lego.exe`、`Caddyfile`、`certs\` 与 `.lego\` 整体迁入独立无用户隔离限制的目录（如 `{{DEPLOY_ROOT}}\caddy`），在 [Caddyfile.example](../services/02-caddy-unified-entry/caddy/Caddyfile.example) 与 [caddy-service.xml.example](../services/02-caddy-unified-entry/caddy/caddy-service.xml.example) 中全部使用基于 `{{DEPLOY_ROOT}}\caddy` 的绝对路径并指定 `<workingdirectory>`。
+- **验证方法**：`Get-Service caddy` 状态为 `Running`，`netstat -ano | Select-String ':8443'` 处于 `LISTENING`，外网访问反代子域正常响应。
+
+---
+
+<a id="pit-018"></a>
+## PIT-018 · `lego v5` 取消 `renew` 子命令 & `SYSTEM` 计划任务找不到 `$env:USERPROFILE`
+
+- **分类**：运维类 · 证书自动续期
+- **现象**：首次签发证书后，定时续签调用 `lego renew --days 30` 直接报错 `No help topic for 'renew'`；或以 `schtasks /ru SYSTEM` 运行自动续签脚本时找不到 `$env:USERPROFILE\.ddns_go_config.yaml`。
+- **根因**：
+  1. `go-acme/lego v5` 重构了 CLI：取消了独立 `renew` 子命令，将初次签发与到期续签全部统一为 `lego run ... --renew-days <N>`（且与 v4 相反，所有参数均紧跟在 `run` 子命令之后）；
+  2. 以 `SYSTEM` 账户运行 `schtasks` 时，`$env:USERPROFILE` 解析为 `C:\Windows\System32\config\systemprofile` 而非登录用户目录。
+- **解决方案**：使用 [renew-cert.ps1.example](../services/02-caddy-unified-entry/scripts/renew-cert.ps1.example)（显式配置 `{{DDNS_CONFIG}}` 绝对路径、调用 `lego run ... --renew-days 30`、`finally` 清除 `ALICLOUD_*` 环境变量、续签后拷到 `certs\` 并 `Restart-Service caddy -Force`），配合 `schtasks` 每周一 03:00 以 `SYSTEM` 自动运行。
+- **验证方法**：`schtasks /query /tn "caddy-cert-renew"` 状态就绪；手工触发一次确认退出码 `0`、`Restart-Service caddy` 正常完成。
+
+---
+
+<a id="pit-019"></a>
+## PIT-019 · 含中文用户名的 `.ps1` 路径被 ASCII 编码写坏成 `???`，导致脚本找不到配置文件
+
+- **分类**：运维类 · 文件编码与路径
+- **现象**：在带中文 Windows 用户名的机器上生成或修改 `.ps1` 自动化脚本后，运行直接报找不到配置文件，打开脚本一看路径变成了 `C:\Users\???...\...`。
+- **根因**：脚本文件被以 **ASCII** 编码写入，非 ASCII 中文字符全部被不可逆地替换为 `?`；同时 Windows PowerShell 5.1 若读取无 BOM 的 UTF-8 文件也会出现中文解析错乱。
+- **解决方案**：
+  1. 共享配置文件（如 `.ddns_go_config.yaml`）尽量放到无中文路径的独立目录（如 `{{DEPLOY_ROOT}}\ddns-go\`），或通过已安装的服务参数动态定位配置路径；
+  2. 所有包含中文字符或中文路径的 `.ps1` / `.ps1.example` 脚本**必须保存为 UTF-8 带 BOM（`utf-8-sig`）**，严禁使用 ASCII 编码写入。
+- **验证方法**：确认 `.ps1` 文件前 3 字节为 `EF BB BF`，且手动运行与 `schtasks /run /tn "caddy-cert-renew"` 后 `LastTaskResult` 均为 `0`。

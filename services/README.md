@@ -24,7 +24,7 @@
 | 编号 | 服务舱目录 | 状态 | 运行平台 / 技术栈 | 一句话说明 |
 |---|---|---|---|---|
 | **01** | [01-rustdesk-ddns-windows](01-rustdesk-ddns-windows/README.md) | ✅ **已服役** | Windows 10 Pro + WinSW + RustDesk `1.1.16` + `ddns-go v6.16.2` | 零 Docker 极轻量自建远程桌面中继，三服务常驻内存合计仅 **~44 MB**，已启用 `-k _` 鉴权 |
-| **02** | [02-caddy-unified-entry](02-caddy-unified-entry/README.md) | ✅ **已服役** | Windows + Caddy + `lego`（阿里云 DNS-01 通配符证书） | 单高位端口 + 通配符 TLS 终止 + CNAME 复用 DDNS，把内网多服务收拢为一个加密 HTTPS 入口 |
+| **02** | [02-caddy-unified-entry](02-caddy-unified-entry/README.md) | ✅ **已服役** | Windows + Caddy + WinSW + `lego`（DNS-01） | 单高位端口 + 通配符 TLS 终止 + WinSW 服务化 + 每周自动续签，将内网多服务收拢为统一 HTTPS 入口 |
 | **03** | `03-vps-foundation` | 🗓️ **规划中** | 公网 Linux VPS + OpenSSH + `ufw` | 公网 VPS 基础建站与安全硬化底座，为中继转发与跨网跳板提供稳定公网入口 |
 | **04** | `04-campus-ssh-relay` | 🗓️ **规划中** | 公网 VPS `ProxyJump` + 校园网宿主机 + 虚拟机（VM） | 结合 [campus-vm-relay-plan.md](../agent-tools/networking/campus-vm-relay-plan.md)，让公网 Agent 稳定 SSH 进入校园网内虚拟机 |
 

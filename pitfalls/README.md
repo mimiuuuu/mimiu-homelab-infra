@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Layer_3-Pitfalls_Archive-green?style=flat-square" alt="Layer 3 Pitfalls Archive" height="22" />
-  <img src="https://img.shields.io/badge/Indexed-16_Pitfalls-brightgreen?style=flat-square" alt="Indexed 16 Pitfalls" height="22" />
+  <img src="https://img.shields.io/badge/Indexed-19_Pitfalls-brightgreen?style=flat-square" alt="Indexed 19 Pitfalls" height="22" />
   <img src="https://img.shields.io/badge/Format-PIT--XXX_%2B_Anchors-blue?style=flat-square" alt="Format PIT-XXX" height="22" />
 </p>
 
@@ -38,6 +38,9 @@
 | **PIT-014** | DDNS 类 · DNS | 子域名解析拿到旧 IP（错用 A 记录 → 统一改 CNAME 指向主 DDNS 域） | `02-caddy-unified-entry` | [PIT-014 详情](caddy-and-vps-networking.md#pit-014) |
 | **PIT-015** | 工具类 · Release | `gh-fetch.cjs` 模糊关键词误下载 `.pem` 签名文件（写全归档后缀） | `github-via-vps` | [PIT-015 详情](caddy-and-vps-networking.md#pit-015) |
 | **PIT-016** | 网络类 · GitHub CDN | `api.github.com` 通但下载资产超时（排查 `objects.githubusercontent.com`） | `github-via-vps` | [PIT-016 详情](caddy-and-vps-networking.md#pit-016) |
+| **PIT-017** | 服务化类 · ACL 权限 | Caddy 注册 WinSW `SYSTEM` 服务后读不到配置/证书（迁至独立目录 `{{DEPLOY_ROOT}}\caddy`） | `02-caddy-unified-entry` | [PIT-017 详情](caddy-and-vps-networking.md#pit-017) |
+| **PIT-018** | 运维类 · 自动续期 | `lego v5` 无 `renew` 子命令（改 `run --renew-days`）与 `SYSTEM` 下忌用 `$env:USERPROFILE` | `02-caddy-unified-entry` | [PIT-018 详情](caddy-and-vps-networking.md#pit-018) |
+| **PIT-019** | 运维类 · 编码路径 | 含中文用户名的 `.ps1` 路径被 ASCII 写坏成 `???`（统一 UTF-8 BOM + 独立配置路径） | `02-caddy-unified-entry` | [PIT-019 详情](caddy-and-vps-networking.md#pit-019) |
 
 ---
 
@@ -46,8 +49,8 @@
 | 专题文件 | 状态 | 编号范围 | 覆盖主题 |
 |---|---|---|---|
 | **[rustdesk-windows-winsw.md](rustdesk-windows-winsw.md)** | ✅ **已归档** | `PIT-001` ~ `PIT-009` | Windows 原生 WinSW、`hbbs`/`hbbr`、防火墙、家用路由器与 `ddns-go` |
-| **[caddy-and-vps-networking.md](caddy-and-vps-networking.md)** | ✅ **已归档** | `PIT-010` ~ `PIT-016` | 家宽 Caddy 反代、DNS-01 通配符证书、路由器缓存与 VPS 拉取 GitHub 工具 |
-| `campus-nat-and-vm.md` | 🗓️ **规划中** | `PIT-017+` | 校园网多层 NAT 断连、公网 VPS `ProxyJump` 硬化与宿主机虚拟机穿透排坑 |
+| **[caddy-and-vps-networking.md](caddy-and-vps-networking.md)** | ✅ **已归档** | `PIT-010` ~ `PIT-019` | 家宽 Caddy 反代、WinSW 服务化与 `lego v5` 续签、BOM 编码及 VPS 工具 |
+| `campus-nat-and-vm.md` | 🗓️ **规划中** | `PIT-020+` | 校园网多层 NAT 断连、公网 VPS `ProxyJump` 硬化与宿主机虚拟机穿透排坑 |
 
 ---
 

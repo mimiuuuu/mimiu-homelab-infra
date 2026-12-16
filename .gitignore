@@ -6,9 +6,11 @@ id_rsa*
 *.key
 *.crt
 *.csr
+*.pfx
 *.ppk
 *.p12
 .lego/
+_certs/
 
 # 数据库与运行时状态文件
 *.sqlite3
