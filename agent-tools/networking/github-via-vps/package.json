@@ -1,0 +1,9 @@
+{
+  "name": "github-via-vps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fetch GitHub Release assets and run SSH commands via a relay VPS.",
+  "dependencies": {
+    "ssh2": "^1.16.0"
+  }
+}

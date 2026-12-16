@@ -1,6 +1,6 @@
 # 架构草案：公网自建中继 SSH 打通校园网设备机内的虚拟机
 
-> **状态**：🗓️ **架构设计草案（下一阶段主力方向）**，后续落地验证后将拆出 `03-campus-ssh-relay` 服务舱入库第一层。
+> **状态**：🗓️ **架构设计草案（下一阶段主力方向）**，后续落地验证后将拆出 `04-campus-ssh-relay` 服务舱入库第一层。
 
 ---
 
@@ -53,14 +53,14 @@ flowchart LR
    - 目标虚拟机内为 Agent 单独建立隔离账号与工作目录；避免给 Agent 直接访问校园网宿主机管理员账户。
 4. **链路断线自愈**：
    - 校园网偶发断网/深夜重播时，依靠 `ServerAliveInterval 30`、`ServerAliveCountMax 3` 与 `ExitOnForwardFailure yes` 在 10 秒内快速识别死链并重连（已内置于 [ssh-reverse-tunnel.ps1](ssh-reverse-tunnel.ps1)）。
-5. **备选对比路线（后续 03 号服务舱一并评估）**：
+5. **备选对比路线（后续 04 号服务舱一并评估）**：
    - 如果未来需要同时穿透大量非 SSH TCP 端口或希望用更优雅的协议层组网，可横向对比 **FRP（TLS 双向认证）** 或 **Tailscale / Headscale 自建 DERP 中继** 与原生反向 SSH 隧道的稳定性差异。
 
 ---
 
 ## 5. 实施阶段计划
 
-- [ ] **Phase 1：公网 VPS 底座硬化**（对应 `02-vps-foundation`）：关闭密码登录、配置 `ufw` 防火墙、建好无 Shell 的 `tunnel` 专用账号。
+- [ ] **Phase 1：公网 VPS 底座硬化**（对应 `03-vps-foundation`）：关闭密码登录、配置 `ufw` 防火墙、建好无 Shell 的 `tunnel` 专用账号。
 - [ ] **Phase 2：校园网宿主机自启动外拨**：通过 `schtasks` 注册开机/每分钟探测自启的反向隧道任务，验证断网拔线重连时间。
 - [ ] **Phase 3：Agent 自动化对接**：配置标准的 `~/.ssh/config` `ProxyJump` 模板与只读/受限执行环境，使 Agent 可一键通过 SSH 检视日志、运行部署任务。
-- [ ] **Phase 4：实战沉淀入舱**：将完整脱敏模板、验证脚本与踩坑档案沉淀为 `services/03-campus-ssh-relay/`。
+- [ ] **Phase 4：实战沉淀入舱**：将完整脱敏模板、验证脚本与踩坑档案沉淀为 `services/04-campus-ssh-relay/`。

@@ -1,0 +1,38 @@
+# ==============================================================================
+# Caddy 统一反代配置模板（脱敏占位版）
+# 复制并去掉 .example 后，替换：{{DEPLOY_ROOT}}、example.com、{{LAN_IP}}
+# ==============================================================================
+
+{
+	admin off
+	auto_https off
+}
+
+https://:8443 {
+	tls {{DEPLOY_ROOT}}/_certs/.lego/certificates/_.example.com.crt {{DEPLOY_ROOT}}/_certs/.lego/certificates/_.example.com.key
+
+	# 示例后端 1：媒体服务（可按需替换为实际服务子域与端口）
+	@media host media.example.com
+	handle @media {
+		reverse_proxy 127.0.0.1:8096
+	}
+
+	# 示例后端 2：相册服务（本地自签 HTTPS 后端）
+	@photo host photo.example.com
+	handle @photo {
+		# 注意：tls_insecure_skip_verify 仅适用于 127.0.0.1 回环自签后端
+		reverse_proxy https://127.0.0.1:9443 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	# 示例后端 3：局域网 API 节点
+	@api host api.example.com
+	handle @api {
+		reverse_proxy {{LAN_IP}}:8444
+	}
+
+	respond "not found" 404
+}
