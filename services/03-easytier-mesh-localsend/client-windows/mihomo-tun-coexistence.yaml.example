@@ -1,0 +1,32 @@
+# Mihomo / Clash TUN 共存配置增量片段（脱敏示例）
+# 说明：
+# 1. 若通过运行中的 Mihomo Controller API 热更新（PUT /configs?force=true），更新后需立即通过 PUT /proxies/<组名> 恢复原选中节点。
+# 2. 若代理客户端为图形化封装客户端（重启时会由 settings.json 重新渲染 runtime.yaml），
+#    请同步把 "10.144.144.0/24"、"relay.example.com"、"<RELAY_PUBLIC_IP>/32" 写入客户端的自定义绕过（bypass），
+#    并将 "easytier-core.exe" 加入排除应用（appsExclude）。
+
+find-process-mode: strict
+
+tun:
+  enable: true
+  auto-route: true
+  auto-detect-interface: true
+  route-exclude-address:
+    - 10.144.144.0/24
+    - <RELAY_PUBLIC_IP>/32
+    # 保留原有的私有网段 / 组播排除项（如 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 等）
+
+dns:
+  fake-ip-filter:
+    - relay.example.com
+  nameserver-policy:
+    "relay.example.com":
+      - https://doh.pub/dns-query
+      - https://dns.alidns.com/dns-query
+
+rules:
+  # 置顶置于订阅规则最前方
+  - IP-CIDR,10.144.144.0/24,DIRECT,no-resolve
+  - DOMAIN,relay.example.com,DIRECT
+  - IP-CIDR,<RELAY_PUBLIC_IP>/32,DIRECT,no-resolve
+  - PROCESS-NAME,easytier-core.exe,DIRECT

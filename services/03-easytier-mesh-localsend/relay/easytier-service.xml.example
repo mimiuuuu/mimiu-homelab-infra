@@ -1,0 +1,11 @@
+<!-- WinSW 服务模板（纯中继）：复制并去掉 .example 后，替换 {{DEPLOY_ROOT}}、{{NETWORK_NAME}}、{{NETWORK_SECRET}}、{{RELAY_PORT}} -->
+<service>
+  <id>easytier</id>
+  <name>EasyTier</name>
+  <description>EasyTier relay-only node (no-tun)</description>
+  <executable>{{DEPLOY_ROOT}}\easytier\easytier-core.exe</executable>
+  <arguments>--network-name {{NETWORK_NAME}} --network-secret {{NETWORK_SECRET}} --relay-network-whitelist {{NETWORK_NAME}} --no-tun -l tcp://0.0.0.0:{{RELAY_PORT}} -l udp://0.0.0.0:{{RELAY_PORT}}</arguments>
+  <workingdirectory>{{DEPLOY_ROOT}}\easytier</workingdirectory>
+  <logmode>rotate</logmode>
+  <onfailure action="restart" delay="10 sec" />
+</service>

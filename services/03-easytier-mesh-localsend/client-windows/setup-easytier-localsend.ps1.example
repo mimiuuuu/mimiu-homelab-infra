@@ -1,0 +1,227 @@
+﻿<#
+.SYNOPSIS
+    在 Windows 主机部署 EasyTier（SYSTEM 计划任务开机自启）、静默安装 LocalSend，并配置最小权限 53317 入站防火墙白名单。
+.DESCRIPTION
+    凭据一律在运行时从本地 -SecretEnvFile 读取，不在脚本正文或日志中出现任何明文密钥。
+    SecretEnvFile 示例内容（key=value）：
+      NETWORK_NAME=<NETWORK_NAME>
+      NETWORK_SECRET=<REDACTED>
+      PEERS=tcp://relay.example.com:<RELAY_PORT>,udp://relay.example.com:<RELAY_PORT>
+#>
+
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$EasyTierZip,
+
+    [Parameter(Mandatory = $true)]
+    [string]$LocalSendInstaller,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SecretEnvFile,
+
+    [string]$DeployRoot = "C:\Program Files",
+    [string]$PcVpnCidr = "10.144.144.10/24",
+    [string]$PhoneVpnIp = "10.144.144.20",
+    [string]$RpcPortal = "127.0.0.1:15888",
+    [string]$LogFile = "$PSScriptRoot\setup-easytier-localsend.log"
+)
+
+$ErrorActionPreference = "Stop"
+Start-Transcript -Path $LogFile -Force | Out-Null
+
+function Escape-TomlString {
+    param([string]$Value)
+    return $Value.Replace('\', '\\').Replace('"', '\"')
+}
+
+function Get-Sha256Prefix {
+    param([string]$Text)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($Text)
+        $hash = $sha.ComputeHash($bytes)
+        return ([System.BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant().Substring(0, 8)
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+try {
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    Write-Output "Elevated IsAdmin: $isAdmin"
+    if (-not $isAdmin) {
+        throw "请以管理员身份运行 PowerShell 后再执行本脚本。"
+    }
+
+    foreach ($reqFile in @($EasyTierZip, $LocalSendInstaller, $SecretEnvFile)) {
+        if (-not (Test-Path -LiteralPath $reqFile)) {
+            throw "找不到输入文件: $reqFile"
+        }
+    }
+
+    # 读取运行时凭据文件（自动剥离首尾单双引号；不在控制台或日志输出密钥明文）
+    $kv = @{}
+    foreach ($rawLine in [System.IO.File]::ReadAllLines($SecretEnvFile, [System.Text.Encoding]::UTF8)) {
+        $line = $rawLine.Trim()
+        if (-not $line -or $line.StartsWith("#") -or -not $line.Contains("=")) { continue }
+        $idx = $line.IndexOf("=")
+        $k = $line.Substring(0, $idx).Trim()
+        $v = $line.Substring($idx + 1).Trim().Trim('"', "'")
+        $kv[$k] = $v
+    }
+
+    foreach ($reqKey in @("NETWORK_NAME", "NETWORK_SECRET", "PEERS")) {
+        if (-not $kv.ContainsKey($reqKey) -or [string]::IsNullOrWhiteSpace($kv[$reqKey])) {
+            throw "凭据文件缺少必填项: $reqKey"
+        }
+    }
+
+    $netName = $kv["NETWORK_NAME"]
+    $netSecret = $kv["NETWORK_SECRET"]
+    $peers = @($kv["PEERS"].Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+    if ($peers.Count -eq 0) {
+        throw "PEERS 字段不能为空。"
+    }
+
+    $secretPrefix = Get-Sha256Prefix -Text $netSecret
+    Write-Output "已加载凭据配置: NETWORK_NAME=$netName | NETWORK_SECRET=<REDACTED len=$($netSecret.Length) sha256[:8]=$secretPrefix> | PEERS=$($peers -join ', ')"
+
+    # 1. 部署 EasyTier（不使用 $env:USERPROFILE，确保 SYSTEM 账户可稳定访问）
+    $etDir = Join-Path $DeployRoot "EasyTier"
+    $stageDir = Join-Path $env:TEMP ("easytier_stage_" + $PID)
+    if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+    Expand-Archive -LiteralPath $EasyTierZip -DestinationPath $stageDir -Force
+
+    $foundCore = Get-ChildItem -Path $stageDir -Recurse -Filter "easytier-core.exe" | Select-Object -First 1
+    if (-not $foundCore) {
+        throw "压缩包内未找到 easytier-core.exe。"
+    }
+    $binSourceDir = $foundCore.DirectoryName
+
+    if (Get-ScheduledTask -TaskName "EasyTier" -ErrorAction SilentlyContinue) {
+        Stop-ScheduledTask -TaskName "EasyTier" -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+    }
+    Get-Process -Name "easytier-core" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+
+    New-Item -ItemType Directory -Force -Path $etDir | Out-Null
+    Copy-Item -Path (Join-Path $binSourceDir "*") -Destination $etDir -Recurse -Force
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+
+    $etConfigPath = Join-Path $etDir "config.toml"
+    $etCore = Join-Path $etDir "easytier-core.exe"
+    $etCli  = Join-Path $etDir "easytier-cli.exe"
+
+    $tomlLines = New-Object System.Collections.Generic.List[string]
+    $tomlLines.Add("instance_name = `"$(Escape-TomlString $netName)`"")
+    $tomlLines.Add("dhcp = false")
+    $tomlLines.Add("ipv4 = `"$(Escape-TomlString $PcVpnCidr)`"")
+    $tomlLines.Add("rpc_portal = `"$(Escape-TomlString $RpcPortal)`"")
+    $tomlLines.Add("listeners = []")
+    $tomlLines.Add("")
+    $tomlLines.Add("[network_identity]")
+    $tomlLines.Add("network_name = `"$(Escape-TomlString $netName)`"")
+    $tomlLines.Add("network_secret = `"$(Escape-TomlString $netSecret)`"")
+    foreach ($p in $peers) {
+        $tomlLines.Add("")
+        $tomlLines.Add("[[peer]]")
+        $tomlLines.Add("uri = `"$(Escape-TomlString $p)`"")
+    }
+    $tomlLines.Add("")
+    $tomlLines.Add("[flags]")
+
+    $tomlText = ($tomlLines -join "`r`n") + "`r`n"
+    [System.IO.File]::WriteAllText($etConfigPath, $tomlText, (New-Object System.Text.UTF8Encoding($false)))
+
+    & $etCore -c $etConfigPath --check-config
+    if ($LASTEXITCODE -ne 0) {
+        throw "easytier-core --check-config 校验失败，退出码: $LASTEXITCODE"
+    }
+
+    # 将 EasyTier 目录加入系统 PATH
+    $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    $pathParts = @()
+    if ($machinePath) { $pathParts = $machinePath.Split(';') | Where-Object { $_ -ne '' } }
+    if (-not ($pathParts | Where-Object { $_.TrimEnd('\') -ieq $etDir.TrimEnd('\') })) {
+        [Environment]::SetEnvironmentVariable("Path", (($pathParts + $etDir) -join ';'), "Machine")
+    }
+
+    # 注册 SYSTEM 账户开机自启计划任务
+    $action = New-ScheduledTaskAction -Execute $etCore -Argument "-c `"$etConfigPath`"" -WorkingDirectory $etDir
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet `
+        -AllowStartIfOnBatteries `
+        -DontStopIfGoingOnBatteries `
+        -ExecutionTimeLimit ([TimeSpan]::Zero) `
+        -RestartCount 999 `
+        -RestartInterval (New-TimeSpan -Minutes 1) `
+        -MultipleInstances IgnoreNew
+
+    Register-ScheduledTask -TaskName "EasyTier" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    Start-ScheduledTask -TaskName "EasyTier"
+    Start-Sleep -Seconds 5
+
+    & $etCli node
+    if ($LASTEXITCODE -ne 0) { throw "easytier-cli node 查询失败，退出码: $LASTEXITCODE" }
+    & $etCli peer
+    if ($LASTEXITCODE -ne 0) { throw "easytier-cli peer 查询失败，退出码: $LASTEXITCODE" }
+
+    # 2. 静默安装 LocalSend
+    $lsDir = Join-Path $DeployRoot "LocalSend"
+    $proc = Start-Process -FilePath $LocalSendInstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS", "/DIR=`"$lsDir`"") -Wait -PassThru
+    if ($proc.ExitCode -ne 0) {
+        throw "LocalSend 安装程序返回非零退出码: $($proc.ExitCode)"
+    }
+
+    $lsExe = Join-Path $lsDir "localsend_app.exe"
+    if (-not (Test-Path -LiteralPath $lsExe)) {
+        throw "未在目标路径找到 localsend_app.exe: $lsExe"
+    }
+
+    # 3. 清理旧的 LocalSend/53317 宽泛入站规则，重建最小权限单 IP 白名单
+    $toRemove = New-Object System.Collections.Generic.HashSet[string]
+    Get-NetFirewallRule -Direction Inbound -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -match 'localsend|53317' -or $_.Name -match 'localsend|53317' } |
+        ForEach-Object { [void]$toRemove.Add($_.Name) }
+    Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue |
+        Where-Object { $_.Program -match 'localsend' } |
+        Get-NetFirewallRule -ErrorAction SilentlyContinue |
+        Where-Object { $_.Direction -eq 'Inbound' } |
+        ForEach-Object { [void]$toRemove.Add($_.Name) }
+    Get-NetFirewallPortFilter -ErrorAction SilentlyContinue |
+        Where-Object { $_.LocalPort -contains '53317' -or $_.LocalPort -eq '53317' } |
+        Get-NetFirewallRule -ErrorAction SilentlyContinue |
+        Where-Object { $_.Direction -eq 'Inbound' } |
+        ForEach-Object { [void]$toRemove.Add($_.Name) }
+
+    foreach ($ruleName in $toRemove) {
+        Remove-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
+    }
+
+    foreach ($proto in @("TCP", "UDP")) {
+        $rName = "LocalSend-EasyTier-Phone-$proto-53317"
+        New-NetFirewallRule `
+            -Name $rName `
+            -DisplayName $rName `
+            -Direction Inbound `
+            -Action Allow `
+            -Enabled True `
+            -Profile Any `
+            -Protocol $proto `
+            -LocalPort 53317 `
+            -RemoteAddress $PhoneVpnIp `
+            -Program $lsExe | Out-Null
+    }
+
+    Write-Output "部署完成：EasyTier 已启动，LocalSend 已安装，防火墙仅允许来自 $PhoneVpnIp 访问 53317 (TCP/UDP)。"
+} catch {
+    Write-Error "部署失败: $_"
+    Stop-Transcript | Out-Null
+    exit 1
+}
+
+Stop-Transcript | Out-Null
+exit 0

@@ -11,9 +11,22 @@
   <img src="https://img.shields.io/badge/Auto_Renew-schtasks_Weekly-purple?style=flat-square" alt="Auto Renew Weekly" height="22" />
 </p>
 
-[⬅️ 返回总仓首页](../../README.md) · [📦 服务舱目录](../README.md) · [Caddyfile 模板](caddy/Caddyfile.example) · [WinSW 服务模板](caddy/caddy-service.xml.example) · [8 条排坑档案](../../pitfalls/caddy-and-vps-networking.md)
+[⬅️ 返回总仓首页](../../README.md) · [📦 服务舱目录](../README.md) · [Caddyfile 模板](caddy/Caddyfile.example) · [WinSW 服务模板](caddy/caddy-service.xml.example) · [10 条排坑档案](../../pitfalls/caddy-and-vps-networking.md)
 
 </div>
+
+---
+
+## 🤖 Agent 执行速查卡（Agent Quick Card）
+
+- **目标拓扑**：外部高位端口 `<ENTRY_PORT>/TCP` → 本机 Caddy `:8443/TCP`（DNS-01 通配符 TLS）→ 后端本地/局域网服务。
+- **核心工具链**：`caddy.exe` + WinSW + `lego v5`（阿里云 DNS-01）+ 复用 `ddns-go` 主域名 CNAME。
+- **核心模板**：[Caddyfile.example](caddy/Caddyfile.example) | [caddy-service.xml.example](caddy/caddy-service.xml.example) | [issue-cert.ps1](scripts/issue-cert.ps1) | [renew-cert.ps1.example](scripts/renew-cert.ps1.example)
+- **前置 3 大致命禁忌**：
+  1. 必须搬入独立非受限目录 `{{DEPLOY_ROOT}}\caddy` 并配 `<workingdirectory>`，否则 `SYSTEM` 服务读不到配置/证书（[PIT-017](../../pitfalls/caddy-and-vps-networking.md#pit-017)）；
+  2. **`lego v5` 无 `renew` 子命令**，统一用 `lego run ... --renew-days 30` 且 flag 在 `run` 之后；`SYSTEM` 计划任务禁写 `$env:USERPROFILE`（[PIT-018](../../pitfalls/caddy-and-vps-networking.md#pit-018)）；
+  3. 含中文路径脚本严禁 ASCII 写入（必用 UTF-8 BOM），子域必须配 CNAME 指向主 DDNS 域（[PIT-014](../../pitfalls/caddy-and-vps-networking.md#pit-014) / [PIT-019](../../pitfalls/caddy-and-vps-networking.md#pit-019)）。
+- **必过验收命令**：`Get-Service caddy`（`Running`）+ `netstat -ano | Select-String ':8443'` + `schtasks /run /tn "caddy-cert-renew"` 返回 `LastTaskResult = 0`。
 
 ---
 

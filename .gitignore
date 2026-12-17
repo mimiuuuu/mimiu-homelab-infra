@@ -25,8 +25,10 @@ _certs/
 *.yml
 *.bat
 Caddyfile
+*.env
 .env
 .env.*
+Script.js
 *.local.*
 *.secret.*
 !*.example
@@ -34,8 +36,9 @@ Caddyfile
 !.github/**/*.yml
 !.github/**/*.yaml
 
-# 运行日志与临时文件
+# 运行日志、状态标记与临时文件
 *.log
+*.status
 logs/
 *.tmp
 

@@ -6,13 +6,16 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Layer_3-Pitfalls_Archive-green?style=flat-square" alt="Layer 3 Pitfalls Archive" height="22" />
-  <img src="https://img.shields.io/badge/Indexed-19_Pitfalls-brightgreen?style=flat-square" alt="Indexed 19 Pitfalls" height="22" />
+  <img src="https://img.shields.io/badge/Indexed-31_Pitfalls-brightgreen?style=flat-square" alt="Indexed 31 Pitfalls" height="22" />
   <img src="https://img.shields.io/badge/Format-PIT--XXX_%2B_Anchors-blue?style=flat-square" alt="Format PIT-XXX" height="22" />
 </p>
 
-[⬅️ 返回总仓首页](../README.md) · [🔍 全量避坑索引表](#-一全量避坑索引表) · [📚 按专题浏览](#-二专题档案书架) · [📝 新坑登记模板](#-三新坑登记模板)
+[⬅️ 返回总仓首页](../README.md) · [🤖 Agent 极速检索表 (INDEX.md)](INDEX.md) · [📚 按专题浏览](#-二专题档案书架) · [📝 新坑登记模板](#-三新坑登记模板)
 
 </div>
+
+> [!TIP]
+> **给 AI Agent（省 Token 推荐）**：如需一次性扫描全部 **31 条** 踩坑症状与一句话解法，请直接读取紧凑版 **[INDEX.md](INDEX.md)**（1 行 1 坑），定位编号后再按需读取对应详文锚点，无需加载长篇详文。
 
 ---
 
@@ -41,6 +44,18 @@
 | **PIT-017** | 服务化类 · ACL 权限 | Caddy 注册 WinSW `SYSTEM` 服务后读不到配置/证书（迁至独立目录 `{{DEPLOY_ROOT}}\caddy`） | `02-caddy-unified-entry` | [PIT-017 详情](caddy-and-vps-networking.md#pit-017) |
 | **PIT-018** | 运维类 · 自动续期 | `lego v5` 无 `renew` 子命令（改 `run --renew-days`）与 `SYSTEM` 下忌用 `$env:USERPROFILE` | `02-caddy-unified-entry` | [PIT-018 详情](caddy-and-vps-networking.md#pit-018) |
 | **PIT-019** | 运维类 · 编码路径 | 含中文用户名的 `.ps1` 路径被 ASCII 写坏成 `???`（统一 UTF-8 BOM + 独立配置路径） | `02-caddy-unified-entry` | [PIT-019 详情](caddy-and-vps-networking.md#pit-019) |
+| **PIT-020** | 网络类 · 代理溯源 | 改 Clash Verge 配置不生效，另有客户端在托管 `mihomo.exe` | `03-easytier-mesh-localsend` | [PIT-020 详情](easytier-localsend-tun-coexistence.md#pit-020) |
+| **PIT-021** | 网络类 · TUN/Fake-IP | 中继域名被劫持为 `198.18.x.x` 或中继 IP 先入 `Meta` TUN 再直连 | `03-easytier-mesh-localsend` | [PIT-021 详情](easytier-localsend-tun-coexistence.md#pit-021) |
+| **PIT-022** | 运维类 · 热重载 | `ConvertFrom-Json` 重复键报错，强杀代理断网（Python 解析 + API 恢复策略组） | `03-easytier-mesh-localsend` | [PIT-022 详情](easytier-localsend-tun-coexistence.md#pit-022) |
+| **PIT-023** | 运维类 · UAC 沙箱 | 受限子进程调用 `-Verb RunAs` 报 `The request is not supported` | `03-easytier-mesh-localsend` | [PIT-023 详情](easytier-localsend-tun-coexistence.md#pit-023) |
+| **PIT-024** | 运维类 · 终端交互 | 管理员 PowerShell 误触 QuickEdit 选择暂停假死，漏掉尾部防火墙规则 | `03-easytier-mesh-localsend` | [PIT-024 详情](easytier-localsend-tun-coexistence.md#pit-024) |
+| **PIT-025** | 运维类 · 会话托盘 | 隔离桌面启动 LocalSend 托盘不可见，且默认点 `×` 会直接退出 | `03-easytier-mesh-localsend` | [PIT-025 详情](easytier-localsend-tun-coexistence.md#pit-025) |
+| **PIT-026** | 运维类 · 非提权审计 | 非管理员下 `Get-NetFirewallRule` / `Get-ScheduledTask` 拒访，忌误判空结果 | `03-easytier-mesh-localsend` | [PIT-026 详情](easytier-localsend-tun-coexistence.md#pit-026) |
+| **PIT-027** | 网络类 · TLS 指纹 | PC 向手机传文件报证书指纹不匹配（多网卡广播误打回本机 `53317`） | `03-easytier-mesh-localsend` | [PIT-027 详情](easytier-localsend-tun-coexistence.md#pit-027) |
+| **PIT-028** | 移动端 · 后台冻结 | `ping` 通且 TCP 秒连但 TLS 握手超时（手机切后台冻结或需重启接收端） | `03-easytier-mesh-localsend` | [PIT-028 详情](easytier-localsend-tun-coexistence.md#pit-028) |
+| **PIT-029** | 移动端 · VPN 槽位 | 安卓单 VPN 槽位抢占（工作代理与 Astral 互斥切换 / WireGuard Portal 思路） | `03-easytier-mesh-localsend` | [PIT-029 详情](easytier-localsend-tun-coexistence.md#pit-029) |
+| **PIT-030** | 移动端 · 网段配置 | 手机虚拟 IP 误填非 `10.144.144.0/24` 导致被防火墙白名单与 TUN 拦截 | `03-easytier-mesh-localsend` | [PIT-030 详情](easytier-localsend-tun-coexistence.md#pit-030) |
+| **PIT-031** | 移动端 · 兼容与房间 | 安卓官方端 WebView 叠字，Astral 误选「加密/保护房间」无法互通 | `03-easytier-mesh-localsend` | [PIT-031 详情](easytier-localsend-tun-coexistence.md#pit-031) |
 
 ---
 
@@ -50,13 +65,14 @@
 |---|---|---|---|
 | **[rustdesk-windows-winsw.md](rustdesk-windows-winsw.md)** | ✅ **已归档** | `PIT-001` ~ `PIT-009` | Windows 原生 WinSW、`hbbs`/`hbbr`、防火墙、家用路由器与 `ddns-go` |
 | **[caddy-and-vps-networking.md](caddy-and-vps-networking.md)** | ✅ **已归档** | `PIT-010` ~ `PIT-019` | 家宽 Caddy 反代、WinSW 服务化与 `lego v5` 续签、BOM 编码及 VPS 工具 |
-| `campus-nat-and-vm.md` | 🗓️ **规划中** | `PIT-020+` | 校园网多层 NAT 断连、公网 VPS `ProxyJump` 硬化与宿主机虚拟机穿透排坑 |
+| **[easytier-localsend-tun-coexistence.md](easytier-localsend-tun-coexistence.md)** | ✅ **已归档** | `PIT-020` ~ `PIT-031` | EasyTier 纯中继、Mihomo TUN / Fake-IP 共存、LocalSend 与安卓免 Root |
+| `campus-nat-and-vm.md` | 🗓️ **规划中** | `PIT-032+` | 公网 VPS `ProxyJump` 硬化、校园网多层 NAT 穿透与虚拟机实验室排坑 |
 
 ---
 
 ## 📝 三、新坑登记模板
 
-每解决一个值得记录的问题，在对应专题文件中按以下模板追加条目（务必带 `<a id="pit-0xx"></a>` 锚点），并同步更新上方总索引表：
+每解决一个值得记录的问题，在对应专题文件中按以下模板追加条目（务必带 `<a id="pit-0xx"></a>` 锚点），并同步更新上方总索引表与 [INDEX.md](INDEX.md)：
 
 ```markdown
 <a id="pit-0xx"></a>

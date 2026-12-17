@@ -1,0 +1,29 @@
+# llms.txt · mimiu-homelab-infra (Agent-First Homelab Knowledge Base)
+
+> 个人基础设施三层知识仓（Windows 自建服务舱 + Agent 运维穿透工具 + 全局避坑速查库）。AI Agent 请优先阅读 AGENTS.md 与 pitfalls/INDEX.md 以最小 Token 完成精确检索与安全部署。
+
+## 核心入口（AI Agent 优先）
+- [AGENTS.md](AGENTS.md): 必读！包含 6 条安全红线、任务→最小阅读集路由表、端口与网段字典及四步执行 SOP。
+- [pitfalls/INDEX.md](pitfalls/INDEX.md): 极致紧凑（1 行 1 坑）的 PIT-001 ~ PIT-031 全量速查表，排查优先扫此表。
+- [CONVENTIONS.md](CONVENTIONS.md): 脱敏规范、占位符约定、`.gitignore` 防护、PowerShell UTF-8 BOM 与 `lego v5` 规则。
+
+## 第一层：自建服务舱（services/）
+- [services/README.md](services/README.md): 服务舱总览（01–03 已服役；04–05 规划中）。
+- [services/01-rustdesk-ddns-windows/README.md](services/01-rustdesk-ddns-windows/README.md): Cabin 01 · Windows 原生 WinSW RustDesk 中继 + ddns-go（~44 MB，-k _，DB_URL）。
+- [services/02-caddy-unified-entry/README.md](services/02-caddy-unified-entry/README.md): Cabin 02 · Caddy 单高位端口反代 + WinSW 服务化 + lego v5 DNS-01 自动续签。
+- [services/03-easytier-mesh-localsend/README.md](services/03-easytier-mesh-localsend/README.md): Cabin 03 · EasyTier 纯中继（--no-tun）+ Mihomo TUN 共存 + LocalSend（53317 单 IP 白名单）+ 手机 Astral。
+- [services/03-easytier-mesh-localsend/docs/mobile-and-extensions.md](services/03-easytier-mesh-localsend/docs/mobile-and-extensions.md): 安卓免 Root 接入、PC-2 扩展、RustDesk 直连与 VMware 子网代理联动。
+
+## 第二层：Agent 工具链与网络打通（agent-tools/）
+- [agent-tools/README.md](agent-tools/README.md): 运维巡检脚本、VPS 中转下载与反向 SSH 隧道总览。
+- [agent-tools/scripts/health-check.ps1](agent-tools/scripts/health-check.ps1): RustDesk + ddns-go 一键体检。
+- [agent-tools/scripts/relay-watchdog.ps1](agent-tools/scripts/relay-watchdog.ps1): 端口探活自动拉起看门狗。
+- [agent-tools/networking/github-via-vps/README.md](agent-tools/networking/github-via-vps/README.md): 通过 VPS 经 SSH/SFTP 拉取 GitHub Release 资产与远程命令回显。
+- [agent-tools/networking/ssh-reverse-tunnel.ps1](agent-tools/networking/ssh-reverse-tunnel.ps1): 校园网/NAT 后反向 SSH 隧道（默认绑定 127.0.0.1）。
+- [agent-tools/networking/campus-vm-relay-plan.md](agent-tools/networking/campus-vm-relay-plan.md): 公网中继穿透校园网宿主机内虚拟机设计草案。
+
+## 第三层：避坑详文详档（pitfalls/）
+- [pitfalls/README.md](pitfalls/README.md): 避坑索引中心与新坑登记模板。
+- [pitfalls/rustdesk-windows-winsw.md](pitfalls/rustdesk-windows-winsw.md): PIT-001 ~ PIT-009（RustDesk WinSW、NAT 回环、防火墙按程序放行、ddns-go）。
+- [pitfalls/caddy-and-vps-networking.md](pitfalls/caddy-and-vps-networking.md): PIT-010 ~ PIT-019（家宽 443、Caddy WinSW ACL、lego v5、ASCII 中文路径乱码、VPS 拉取）。
+- [pitfalls/easytier-localsend-tun-coexistence.md](pitfalls/easytier-localsend-tun-coexistence.md): PIT-020 ~ PIT-031（Mihomo TUN/Fake-IP 冲突、热重载恢复节点、LocalSend 指纹/冻结/安卓单 VPN 槽位）。

@@ -1,0 +1,21 @@
+# EasyTier 客户端配置模板（固定虚拟 IP + 纯中继双协议）
+# 使用前请复制为 config.toml，并将尖括号占位符替换为真实值（切勿提交含真实密钥的 config.toml）
+# 若为第 2 台电脑（PC-2），仅需将 ipv4 顺延改为 10.144.144.11/24
+
+instance_name = "<NETWORK_NAME>"
+dhcp = false
+ipv4 = "10.144.144.10/24"
+rpc_portal = "127.0.0.1:15888"
+listeners = []
+
+[network_identity]
+network_name = "<NETWORK_NAME>"
+network_secret = "<REDACTED>"
+
+[[peer]]
+uri = "tcp://relay.example.com:<RELAY_PORT>"
+
+[[peer]]
+uri = "udp://relay.example.com:<RELAY_PORT>"
+
+[flags]

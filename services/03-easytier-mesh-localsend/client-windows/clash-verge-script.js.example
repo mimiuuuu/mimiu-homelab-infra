@@ -1,0 +1,47 @@
+// Clash Verge Rev 全局增强脚本模板（Script.js）
+// 使用前请复制为 profiles/Script.js，并将 relay.example.com 与 <RELAY_PUBLIC_IP>/32 替换为实际中继域名和公网 IP。
+
+function main(config, profileName) {
+  if (!config || typeof config !== "object") {
+    return config;
+  }
+
+  config["find-process-mode"] = config["find-process-mode"] || "strict";
+
+  if (!config.tun || typeof config.tun !== "object") {
+    config.tun = {};
+  }
+  const excludeAddrs = Array.isArray(config.tun["route-exclude-address"])
+    ? config.tun["route-exclude-address"]
+    : [];
+  for (const cidr of ["10.144.144.0/24", "<RELAY_PUBLIC_IP>/32"]) {
+    if (!excludeAddrs.includes(cidr)) {
+      excludeAddrs.push(cidr);
+    }
+  }
+  config.tun["route-exclude-address"] = excludeAddrs;
+
+  if (!config.dns || typeof config.dns !== "object") {
+    config.dns = {};
+  }
+  const fakeIpFilter = Array.isArray(config.dns["fake-ip-filter"])
+    ? config.dns["fake-ip-filter"]
+    : [];
+  if (!fakeIpFilter.includes("relay.example.com")) {
+    fakeIpFilter.push("relay.example.com");
+  }
+  config.dns["fake-ip-filter"] = fakeIpFilter;
+
+  const prependRules = [
+    "IP-CIDR,10.144.144.0/24,DIRECT,no-resolve",
+    "DOMAIN,relay.example.com,DIRECT",
+    "IP-CIDR,<RELAY_PUBLIC_IP>/32,DIRECT,no-resolve",
+    "PROCESS-NAME,easytier-core.exe,DIRECT",
+  ];
+  const existingRules = Array.isArray(config.rules)
+    ? config.rules.filter((r) => !prependRules.includes(r))
+    : [];
+  config.rules = [...prependRules, ...existingRules];
+
+  return config;
+}

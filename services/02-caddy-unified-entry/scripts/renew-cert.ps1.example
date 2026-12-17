@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 $DeployCaddyDir = '{{DEPLOY_ROOT}}\caddy'
 $LegoExe        = Join-Path $DeployCaddyDir 'lego.exe'
-$DdnsConfig     = '{{DDNS_CONFIG}}'    # 例如：D:\homelab\ddns-go\.ddns_go_config.yaml（无中文独立路径或绝对路径）
+$DdnsConfig     = '{{DDNS_CONFIG}}'    # 示例：D:\homelab\ddns-go\.ddns_go_config.yaml（需填写无中文独立绝对路径）
 $Domain         = 'example.com'
 $Email          = "admin@$Domain"
 $CertTargetDir  = Join-Path $DeployCaddyDir 'certs'

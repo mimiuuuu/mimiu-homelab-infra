@@ -18,6 +18,19 @@
 
 ---
 
+## 🤖 Agent 执行速查卡（Agent Quick Card）
+
+- **目标拓扑**：Windows 10 Pro + WinSW 原生服务（零 Docker，三服务总内存 **~44 MB**）。
+- **关键端口**：`21115/TCP`、`21116/TCP+UDP`、`21117–21119/TCP`（对外映射）；`9876/TCP`（`ddns-go` 仅本机/内网）。
+- **核心模板**：[hbbs-service.xml.example](services/hbbs-service.xml.example) | [hbbr-service.xml.example](services/hbbr-service.xml.example) | [ddns-go-service.xml.example](services/ddns-go-service.xml.example) | [RustDesk2.toml.example](config/RustDesk2.toml.example)
+- **前置 3 大致命禁忌**：
+  1. `hbbs` 与 `hbbr` **必须双加 `-k _`**，且 `rd\x86_64`、`services\hbbs`、`services\hbbr` 三处 `id_ed25519*` 必须完全一致（[PIT-002](../../pitfalls/rustdesk-windows-winsw.md#pit-002) / [PIT-006](../../pitfalls/rustdesk-windows-winsw.md#pit-006)）；
+  2. `hbbs` 必须显式设 `DB_URL` 环境变量并传 `-r 公网域名:21117,<LAN_IP>:21117` 防 NAT 回环（[PIT-001](../../pitfalls/rustdesk-windows-winsw.md#pit-001) / [PIT-003](../../pitfalls/rustdesk-windows-winsw.md#pit-003)）；
+  3. Windows 防火墙必须按 **`.exe` 程序路径**放行，并排查路由器规则条数上限（[PIT-004](../../pitfalls/rustdesk-windows-winsw.md#pit-004) / [PIT-005](../../pitfalls/rustdesk-windows-winsw.md#pit-005)）。
+- **必过验收命令**：运行 [health-check.ps1](../../agent-tools/scripts/health-check.ps1) 确保服务 `Running`、三处公钥 SHA256 一致、公网 `21116/21117` 可达。
+
+---
+
 ## ✨ 为什么选择这套方案？
 
 在**无固定公网 IP 的动态家庭宽带**与**严格 NAT 的校园网/外网设备**之间，搭建私有中继不需要硬上沉重的 Linux 虚拟机或 Docker Desktop：
